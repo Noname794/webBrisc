@@ -1,0 +1,43 @@
+{
+  "image_size": 384,
+  "scales": [
+    288,
+    320,
+    384,
+    448,
+    480
+  ],
+  "glioma_threshold": 0.5,
+  "members": [
+    {
+      "fold": 1,
+      "file": "soup5_1795104537792491945.pth",
+      "weight": 0.2,
+      "sha256": "328b8d4c13da0821c3f6c5f6b218064ef0b01a2875e6bf0c8d192885c36a3eaa"
+    },
+    {
+      "fold": 2,
+      "file": "epoch_018_1795098953318409521.pth",
+      "weight": 0.2,
+      "sha256": "e15aae442f4e7a193132cc0061559e81456609cdd9c5f15a69dfb4e1c3c832a3"
+    },
+    {
+      "fold": 3,
+      "file": "epoch_010_1795109699464777412.pth",
+      "weight": 0.2,
+      "sha256": "094da96d3710e7f4d3ee73b72208b0996ed9fbf373c890b6a1bde1f38283a9ae"
+    },
+    {
+      "fold": 4,
+      "file": "soup5_1795120014705210540.pth",
+      "weight": 0.2,
+      "sha256": "2eef4560bc2d81f75b68fcc85ba761bf61f6a40a39c441ad8db9fab59b5e7868"
+    },
+    {
+      "fold": 5,
+      "file": "soup5_1795151112120313125.pth",
+      "weight": 0.2,
+      "sha256": "0be03cd8e550bcf9c3aeeba3c359f5ad2d64bf2c57a7965b10ea31156128b0a5"
+    }
+  ]
+}

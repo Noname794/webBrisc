@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f8">
+  <title>Phân đoạn khối u não · BRISC</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="page topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>BRISC</div>
+      <span class="model-name">MiT-B4–U-Net · {{ fold_count }}-fold</span>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="intro">
+      <h1>Phân đoạn khối u não</h1>
+      <p>Chọn một lát cắt MRI để xem mặt nạ dự đoán, đối chiếu mask chuẩn (IoU, Dice) và bản đồ entropy.</p>
+    </div>
+    <noscript>Bật JavaScript để chọn ảnh và chạy phân đoạn.</noscript>
+
+    <div class="workspace">
+      <section class="viewer" aria-labelledby="viewer-title">
+        <div class="viewer-bar">
+          <h2 id="viewer-title">Lát cắt MRI</h2>
+          <div class="modes" role="group" aria-label="Chế độ xem">
+            <button type="button" data-mode="original" aria-pressed="true">Ảnh gốc</button>
+            <button type="button" data-mode="overlay" aria-pressed="false" disabled>Lớp phủ</button>
+            <button type="button" data-mode="mask" aria-pressed="false" disabled>Mặt nạ</button>
+            <button type="button" data-mode="entropy" aria-pressed="false" disabled>Entropy</button>
+          </div>
+        </div>
+        <div class="scan" id="scan" data-view="original">
+          <div class="layers">
+            <img id="original" src="{{ url_for('static', filename='mri-mau.jpg') }}" alt="Lát cắt MRI đang xem">
+            <img id="mask" alt="Mặt nạ phân đoạn do mô hình dự đoán" hidden>
+            <img id="gt-mask" alt="Mặt nạ chuẩn màu xanh lá nhạt phủ lên vùng dự đoán" hidden>
+            <img id="entropy-map" alt="Bản đồ entropy phủ lên lát cắt MRI" hidden>
+          </div>
+          <div class="scan-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="gt-bar" id="gt-bar" hidden>
+          <span class="gt-legend"><i style="background: {{ gt_color }}"></i>Mask chuẩn (xanh lá nhạt) phủ lên vùng dự đoán</span>
+          <label class="gt-toggle">
+            <input type="checkbox" id="toggle-gt" checked>
+            <span>Hiện mask chuẩn</span>
+          </label>
+        </div>
+        <div class="entropy-key" id="entropy-key" hidden>
+          <p>Màu càng sáng, xác suất dự đoán càng phân tán giữa các lớp.</p>
+          <div class="entropy-scale">
+            <img src="data:image/png;base64,{{ entropy_scale }}" alt="">
+            <div><span>0 · Thấp</span><span>0,5</span><span>1 · Cao</span></div>
+          </div>
+        </div>
+        <div class="viewer-info">
+          <span id="file-name">mri-mau.jpg</span>
+          <span id="dimensions"></span>
+        </div>
+      </section>
+
+      <div class="sidebar">
+        <section class="card" aria-labelledby="input-title">
+          <div class="card-title">
+            <h2 id="input-title">Ảnh đầu vào</h2>
+            <button type="button" id="use-sample" class="text-button" hidden>Dùng ảnh mẫu</button>
+            <span id="sample-note" class="sample-note">Đang dùng ảnh mẫu</span>
+          </div>
+          <label class="drop-zone" id="drop-zone">
+            <input id="upload" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            <span class="file-icon" aria-hidden="true"></span>
+            <strong>Chọn ảnh MRI</strong>
+            <span>hoặc kéo thả tệp vào đây</span>
+          </label>
+          <p class="file-types">JPG, PNG · Tối đa 10 MB</p>
+          <div class="mask-match" id="mask-match">
+            <span id="mask-match-text" class="mask-match-text">Đang kiểm tra mask chuẩn…</span>
+            <span class="mask-match-actions">
+              <button type="button" id="pick-mask" class="text-button">Chọn mask</button>
+              <button type="button" id="clear-mask" class="text-button" hidden>Tự động</button>
+            </span>
+            <input id="mask-upload" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden>
+          </div>
+          <button type="button" id="predict" class="primary" data-folds="{{ fold_count }}" disabled>Chạy phân đoạn</button>
+          <p id="status" class="status" role="status"></p>
+          <p id="error" class="error" role="alert"></p>
+        </section>
+
+        <section class="card" id="eval-result" aria-labelledby="eval-title" hidden>
+          <div class="card-title">
+            <h2 id="eval-title">Chỉ số đánh giá</h2>
+            <span id="eval-class" class="eval-badge"></span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-box">
+              <span class="metric-label">IoU</span>
+              <strong class="metric-value" id="metric-iou">—</strong>
+              <span class="metric-sub" id="metric-iou-pct"></span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">Dice</span>
+              <strong class="metric-value" id="metric-dice">—</strong>
+              <span class="metric-sub" id="metric-dice-pct"></span>
+            </div>
+          </div>
+          <dl class="eval-stats">
+            <div><dt>Precision / Recall</dt><dd id="metric-pr">—</dd></div>
+            <div><dt>Trùng khớp (TP) / Mask chuẩn</dt><dd id="metric-tp-gt">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="card" id="mask-result" aria-labelledby="result-title">
+          <div class="card-title">
+            <h2 id="result-title">Vùng dự đoán</h2>
+            <span class="unit">Pixel</span>
+          </div>
+          <ul class="class-list">
+            {% for name, color in classes %}
+            <li>
+              <span class="class-name"><i style="background: {{ color }}"></i>{{ name }}</span>
+              <span class="count" data-label="{{ loop.index }}">—</span>
+            </li>
+            {% endfor %}
+            <li id="gt-legend-row" class="gt-row" hidden>
+              <span class="class-name"><i class="gt-swatch" style="background: {{ gt_color }}"></i>Mask chuẩn (GT)</span>
+              <span class="count" id="gt-pixels">—</span>
+            </li>
+          </ul>
+          <p class="summary" id="summary">Chưa có kết quả phân đoạn.</p>
+          <p class="eval-missing" id="eval-missing" hidden></p>
+          <a class="download" id="download" hidden>Tải mặt nạ PNG</a>
+        </section>
+
+        <section class="card" id="entropy-result" aria-labelledby="entropy-title" hidden>
+          <div class="card-title"><h2 id="entropy-title">Entropy của lát cắt</h2></div>
+          <dl class="entropy-stats">
+            <div><dt>Chỉ số S<sub>unc</sub> (Top 10%)</dt><dd id="entropy-sunc"></dd></div>
+            <div><dt>Trung bình</dt><dd id="entropy-mean"></dd></div>
+            <div><dt>Cao nhất</dt><dd id="entropy-max"></dd></div>
+          </dl>
+          <p class="summary" id="entropy-grid"></p>
+          <a class="download" id="download-entropy">Tải bản đồ entropy PNG</a>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

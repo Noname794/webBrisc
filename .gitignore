@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Model checkpoints (>100 MB/file, vuot gioi han Git thuong tren GitHub)
+weights/*.pth
+weights/*.pt
+weights/*.ckpt
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
